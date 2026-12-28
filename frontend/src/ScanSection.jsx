@@ -18,6 +18,11 @@ export default function ScanSection() {
   const [busy, setBusy] = useState(false)
   const [ignored, setIgnored] = useState(loadIgnored)
 
+  const save = (next) => {
+    setIgnored(next)
+    localStorage.setItem(STORE, JSON.stringify(next))
+  }
+
   const scan = async (event) => {
     event.preventDefault()
     setBusy(true)
@@ -33,6 +38,11 @@ export default function ScanSection() {
       if (!response.ok || !body) {
         throw new Error(typeof body?.detail === 'string' ? body.detail : 'The scan service is not responding. Is the backend running?')
       }
+      if (body.memory === 'meko') {
+        // Shared memory wins over what this browser remembered for this repository.
+        const others = loadIgnored().filter((key) => !key.startsWith(`${body.repo}:`))
+        save([...others, ...body.findings.filter((f) => f.falseAlarm).map((f) => `${body.repo}:${f.id}`)])
+      }
       setReport(body)
     } catch (problem) {
       setError(problem.message)
@@ -41,10 +51,18 @@ export default function ScanSection() {
     }
   }
 
-  const toggle = (key) => {
-    const next = ignored.includes(key) ? ignored.filter((item) => item !== key) : [...ignored, key]
-    setIgnored(next)
-    localStorage.setItem(STORE, JSON.stringify(next))
+  const toggle = async (findingId) => {
+    const key = `${report.repo}:${findingId}`
+    const falseAlarm = !ignored.includes(key)
+    save(falseAlarm ? [...ignored, key] : ignored.filter((item) => item !== key))
+    if (report.memory !== 'meko') return
+    setError('')
+    const response = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo: report.repo, findingId, falseAlarm }),
+    }).catch(() => null)
+    if (!response?.ok) setError('Saved in this browser only. Shared memory did not accept it.')
   }
 
   return (
@@ -66,6 +84,7 @@ export default function ScanSection() {
             <div>
               <strong>{report.repo}</strong>
               <p>{report.findings.length} finding(s), {report.filesScanned} file(s) scanned, {report.filesSkipped} skipped. {report.gitleaks ? 'Checked with our rules and Gitleaks.' : 'Checked with our rules only.'} The grade is only a guide.</p>
+              <p>{report.memory === 'meko' ? 'False alarms are remembered in Meko shared memory.' : report.memory === 'unavailable' ? 'Meko could not be reached. False alarms are kept in this browser.' : 'False alarms are kept in this browser.'}</p>
             </div>
           </div>
           {report.findings.length === 0 && <p>No secrets matched our rules. This does not guarantee the repository is safe.</p>}
@@ -82,7 +101,7 @@ export default function ScanSection() {
                 <p className="where">{f.file}, line {f.line}</p>
                 {!skipped && f.why && <p>{f.whyByAi && <strong>AI: </strong>}{f.why}</p>}
                 <p>{skipped ? 'You marked this as a false alarm.' : f.fix}</p>
-                <button className="link" onClick={() => toggle(key)}>{skipped ? 'Undo' : 'Mark as false alarm'}</button>
+                <button className="link" onClick={() => toggle(f.id)}>{skipped ? 'Undo' : 'Mark as false alarm'}</button>
               </article>
             )
           })}
