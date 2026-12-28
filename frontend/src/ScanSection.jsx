@@ -50,7 +50,7 @@ export default function ScanSection() {
   return (
     <section id="scan" className="scan">
       <h2>Scan a repository</h2>
-      <p className="note">Public GitHub repositories only. Secrets are masked. Scan only code you own or have permission to check.</p>
+      <p className="note">Public GitHub repositories only. Secrets are masked. AI explanations, when switched on, send only the leak type, file path, line number and risk to Google Gemini. Scan only code you own or have permission to check.</p>
       <form onSubmit={scan}>
         <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="GitHub repository URL" placeholder="https://github.com/owner/repository" type="url" required />
         <button className="cta" disabled={busy}>{busy ? 'SCANNING…' : 'RUN SCAN'}</button>
@@ -65,7 +65,7 @@ export default function ScanSection() {
             <b>{report.grade}</b>
             <div>
               <strong>{report.repo}</strong>
-              <p>{report.findings.length} finding(s), {report.filesScanned} file(s) scanned, {report.filesSkipped} skipped. The grade is only a guide.</p>
+              <p>{report.findings.length} finding(s), {report.filesScanned} file(s) scanned, {report.filesSkipped} skipped. {report.gitleaks ? 'Checked with our rules and Gitleaks.' : 'Checked with our rules only.'} The grade is only a guide.</p>
             </div>
           </div>
           {report.findings.length === 0 && <p>No secrets matched our rules. This does not guarantee the repository is safe.</p>}
@@ -80,6 +80,7 @@ export default function ScanSection() {
                   <code>{f.secret}</code>
                 </div>
                 <p className="where">{f.file}, line {f.line}</p>
+                {!skipped && f.why && <p>{f.whyByAi && <strong>AI: </strong>}{f.why}</p>}
                 <p>{skipped ? 'You marked this as a false alarm.' : f.fix}</p>
                 <button className="link" onClick={() => toggle(key)}>{skipped ? 'Undo' : 'Mark as false alarm'}</button>
               </article>

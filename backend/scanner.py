@@ -1,7 +1,7 @@
 """Download a public GitHub repository and look for exposed secrets.
 
 Nothing from the repository is written to disk or executed, and a full
-secret never leaves this module.
+secret is never returned.
 """
 import hashlib
 import io
@@ -11,6 +11,9 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter
+
+import gitleaks
+from explain import add_explanations
 
 MAX_ZIP_BYTES = 20 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024
@@ -92,7 +95,7 @@ def finding(path, line, name, secret, risk, fix):
 
 def scan_text(path, text):
     results = []
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in enumerate(text.split("\n"), 1):
         if len(line) > 2000:
             continue
         matched = False
@@ -113,6 +116,22 @@ def scan_text(path, text):
     return results
 
 
+def gitleaks_findings(hits, ours):
+    """Turn Gitleaks hits into findings, skipping lines our own rules already reported."""
+    seen = {(f["file"], f["line"]) for f in ours}
+    results = []
+    for hit in hits:
+        place = (hit["path"], hit["line"])
+        if place in seen or PLACEHOLDER.search(hit["secret"]):
+            continue
+        seen.add(place)
+        rule = hit["rule"]
+        name = "Private key" if rule == "private-key" else rule.replace("-", " ").capitalize()
+        risk = "Low" if rule == "generic-api-key" else "High"
+        results.append(finding(*place, name, hit["secret"], risk, REVOKE))
+    return results
+
+
 def grade(findings):
     high = sum(f["risk"] == "High" for f in findings)
     if not findings:
@@ -125,7 +144,7 @@ def grade(findings):
 
 
 def scan_zip(data):
-    findings, scanned, skipped, total = [], 0, 0, 0
+    findings, texts, scanned, skipped, total = [], [], 0, 0, 0
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
         entries = [e for e in archive.infolist() if not e.is_dir()]
@@ -144,13 +163,21 @@ def scan_zip(data):
                 skipped += 1
                 continue
             scanned += 1
-            findings += scan_text(path, raw.decode("utf-8", errors="replace"))
+            text = raw.decode("utf-8", errors="replace")
+            texts.append((path, text))
+            findings += scan_text(path, text)
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
         raise ScanError("The downloaded archive could not be read.") from error
+    hits = gitleaks.run(texts)
+    if hits is not None:
+        findings += gitleaks_findings(hits, findings)
     findings = sorted(findings, key=lambda f: f["risk"] != "High")[:MAX_FINDINGS]
-    return {"findings": findings, "grade": grade(findings), "filesScanned": scanned, "filesSkipped": skipped}
+    return {"findings": findings, "grade": grade(findings), "filesScanned": scanned, "filesSkipped": skipped,
+            "gitleaks": hits is not None}
 
 
 def scan_repo(url):
     owner, repo = parse_repo_url(url)
-    return {"repo": f"{owner}/{repo}", **scan_zip(download_zip(owner, repo))}
+    report = scan_zip(download_zip(owner, repo))
+    add_explanations(report["findings"])
+    return {"repo": f"{owner}/{repo}", **report}
