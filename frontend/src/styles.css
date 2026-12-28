@@ -65,6 +65,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #7a5cf0; outline-
 .note { font-size: 13px; }
 form { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 22px; }
 input { flex: 1; min-width: 220px; border: 1px solid #d8d6d0; border-radius: 99px; padding: 12px 18px; font: inherit; }
+.crew { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.crew li { background: #fff; border-radius: 14px; padding: 14px; display: grid; gap: 4px; align-content: start; }
+.crew span { font-size: 13px; color: var(--muted); }
 .results { display: grid; gap: 12px; margin-top: 22px; }
 .finding { background: #fff; border-radius: 14px; padding: 18px; }
 .finding div { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

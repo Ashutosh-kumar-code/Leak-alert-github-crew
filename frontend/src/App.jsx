@@ -95,7 +95,7 @@ export default function App() {
 
       <footer>
         <Brand />
-        <span>Hackathon project · AI agents and shared memory are coming next</span>
+        <span>Hackathon project · Five AI agents with shared memory</span>
       </footer>
     </>
   )

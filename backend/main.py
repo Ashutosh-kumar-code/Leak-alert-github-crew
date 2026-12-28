@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
+import agents
 import memory
 from scanner import ScanError, scan_repo
 
@@ -57,5 +58,5 @@ def scan(body: ScanRequest, request: Request):
         report = scan_repo(body.url)
     except ScanError as error:
         raise HTTPException(400, str(error)) from error
-    memory.recall(report)
+    agents.run(report)
     return report

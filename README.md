@@ -4,7 +4,15 @@ A team of AI agents that finds exposed secrets in GitHub repositories, suggests 
 
 ## Status
 
-Phase 4: the app scans public GitHub repositories with its own rules and with Gitleaks, and explains each finding (with Google Gemini when a key is set). False alarms are remembered in Meko shared memory when a key is set, and in the browser otherwise. Anyone who can reach the API can mark or unmark a false alarm, so add sign-in before putting it online. The five agents and shared memory are planned.
+Phase 5: the app scans public GitHub repositories with its own rules and with Gitleaks, and passes the results through five agents:
+
+1. **Scanner** finds exposed secrets.
+2. **Memory** recalls false alarms, so they are not sent to the AI again.
+3. **Analyst** explains each risk.
+4. **Fixer** suggests the repair.
+5. **Auditor** approves or rejects what the Analyst and Fixer wrote.
+
+Analyst, Fixer and Auditor use Google Gemini when a key is set (up to three requests per scan); without one, built-in advice is shown. False alarms are remembered in Meko shared memory when a key is set, and in the browser otherwise. Anyone who can reach the API can mark or unmark a false alarm, so add sign-in before putting it online.
 
 ## Folders
 

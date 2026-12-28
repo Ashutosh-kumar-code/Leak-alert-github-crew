@@ -68,7 +68,7 @@ export default function ScanSection() {
   return (
     <section id="scan" className="scan">
       <h2>Scan a repository</h2>
-      <p className="note">Public GitHub repositories only. Secrets are masked. AI explanations, when switched on, send only the leak type, file path, line number and risk to Google Gemini. Scan only code you own or have permission to check.</p>
+      <p className="note">Public GitHub repositories only. Secrets are masked. The AI agents, when switched on, send only the leak type, file path, line number and risk to Google Gemini. Scan only code you own or have permission to check.</p>
       <form onSubmit={scan}>
         <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="GitHub repository URL" placeholder="https://github.com/owner/repository" type="url" required />
         <button className="cta" disabled={busy}>{busy ? 'SCANNING…' : 'RUN SCAN'}</button>
@@ -87,6 +87,16 @@ export default function ScanSection() {
               <p>{report.memory === 'meko' ? 'False alarms are remembered in Meko shared memory.' : report.memory === 'unavailable' ? 'Meko could not be reached. False alarms are kept in this browser.' : 'False alarms are kept in this browser.'}</p>
             </div>
           </div>
+          {report.crew && (
+            <ol className="crew">
+              {report.crew.map((agent) => (
+                <li key={agent.name}>
+                  <strong>{agent.name}</strong>
+                  <span>{agent.note}</span>
+                </li>
+              ))}
+            </ol>
+          )}
           {report.findings.length === 0 && <p>No secrets matched our rules. This does not guarantee the repository is safe.</p>}
           {report.findings.map((f, index) => {
             const key = `${report.repo}:${f.id}`
@@ -100,6 +110,8 @@ export default function ScanSection() {
                 </div>
                 <p className="where">{f.file}, line {f.line}</p>
                 {!skipped && f.why && <p>{f.whyByAi && <strong>AI: </strong>}{f.why}</p>}
+                {!skipped && f.review === 'approved' && <p className="where">✓ Auditor approved: {f.reviewNote}</p>}
+                {!skipped && f.review === 'rejected' && <p className="where">✕ Auditor rejected the AI draft, so built-in advice is shown: {f.reviewNote}</p>}
                 <p>{skipped ? 'You marked this as a false alarm.' : f.fix}</p>
                 <button className="link" onClick={() => toggle(f.id)}>{skipped ? 'Undo' : 'Mark as false alarm'}</button>
               </article>

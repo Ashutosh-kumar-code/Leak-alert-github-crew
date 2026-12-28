@@ -13,7 +13,6 @@ import zipfile
 from collections import Counter
 
 import gitleaks
-from explain import add_explanations
 
 MAX_ZIP_BYTES = 20 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024
@@ -178,6 +177,4 @@ def scan_zip(data):
 
 def scan_repo(url):
     owner, repo = parse_repo_url(url)
-    report = scan_zip(download_zip(owner, repo))
-    add_explanations(report["findings"])
-    return {"repo": f"{owner}/{repo}", **report}
+    return {"repo": f"{owner}/{repo}", **scan_zip(download_zip(owner, repo))}
