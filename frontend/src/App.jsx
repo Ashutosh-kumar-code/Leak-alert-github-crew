@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
 import Mascot from './Mascot.jsx'
-import { agents, findings } from './data.js'
+import ScanSection from './ScanSection.jsx'
 
 const toScan = () => document.getElementById('scan').scrollIntoView({ behavior: 'smooth' })
 
@@ -77,82 +76,26 @@ function FeatureCards() {
 }
 
 export default function App() {
-  const [url, setUrl] = useState('https://github.com/demo/sample-app')
-  const [step, setStep] = useState(-1) // -1 idle, agents.length = done
-  const [ignored, setIgnored] = useState([])
-  const running = step >= 0 && step < agents.length
-  const done = step === agents.length
-
-  useEffect(() => {
-    if (!running) return
-    const timer = setTimeout(() => setStep(step + 1), 500)
-    return () => clearTimeout(timer)
-  }, [step, running])
-
-  const scan = (event) => {
-    event.preventDefault()
-    setStep(0)
-  }
-
   return (
     <>
       <header>
         <Brand />
-        <Cta>TRY THE DEMO</Cta>
+        <Cta>TRY IT</Cta>
       </header>
 
       <main>
         <section className="hero">
           <h1>Find leaked keys before someone else does.</h1>
-          <p>A crew of AI agents checks your repository, explains each risk and remembers what you told them.</p>
+          <p>Paste a public GitHub repository. See what is exposed and how to fix it.</p>
         </section>
 
         <FeatureCards />
-
-        <section id="scan" className="scan">
-          <h2>Try a scan</h2>
-          <p className="note">Demo with sample data. Nothing is downloaded or scanned yet.</p>
-          <form onSubmit={scan}>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} aria-label="GitHub repository URL" type="url" required />
-            <button className="cta" disabled={running}>{running ? 'SCANNING…' : 'RUN SCAN'}</button>
-          </form>
-
-          <ol className="crew">
-            {agents.map((agent, i) => (
-              <li key={agent.name} className={i < step ? 'done' : i === step ? 'active' : ''}>
-                <strong>{agent.name}</strong>
-                <span>{agent.job}</span>
-              </li>
-            ))}
-          </ol>
-
-          {done && (
-            <div className="results" aria-live="polite">
-              {findings.map((f) => {
-                const skipped = ignored.includes(f.id)
-                return (
-                  <article key={f.id} className={skipped ? 'finding skipped' : 'finding'}>
-                    <div>
-                      <span className={`risk ${f.risk.toLowerCase()}`}>{f.risk === 'High' ? '▲' : '●'} {f.risk}</span>
-                      <strong>{f.type}</strong>
-                      <code>{f.secret}</code>
-                    </div>
-                    <p className="where">{f.file}, line {f.line}</p>
-                    <p>{skipped ? 'Remembered: you marked this as a false alarm.' : f.fix}</p>
-                    <button className="link" onClick={() => setIgnored(skipped ? ignored.filter((id) => id !== f.id) : [...ignored, f.id])}>
-                      {skipped ? 'Undo' : 'Mark as false alarm'}
-                    </button>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </section>
+        <ScanSection />
       </main>
 
       <footer>
         <Brand />
-        <span>Hackathon project · UI preview</span>
+        <span>Hackathon project · AI agents and shared memory are coming next</span>
       </footer>
     </>
   )

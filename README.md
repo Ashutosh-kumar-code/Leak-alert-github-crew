@@ -4,12 +4,12 @@ A team of AI agents that finds exposed secrets in GitHub repositories, suggests 
 
 ## Status
 
-UI only. The scan shown in the app uses sample data. Real scanning, AI and Meko memory are not connected yet.
+Phase 2: the app scans public GitHub repositories with its own pattern and entropy rules. Gitleaks, AI explanations and Meko memory are not connected yet. The five agents and shared memory are planned.
 
 ## Folders
 
 - `frontend/` - React app (Vite)
-- `backend/` - Python API (FastAPI), a starter for now
+- `backend/` - Python API (FastAPI) and the scanner
 
 ## Run the frontend
 
@@ -23,6 +23,16 @@ npm run dev
 
 ```
 cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn main:app --reload
+```
+
+Run the backend and the frontend in two separate terminals.
+
+## Tests
+
+```
+cd backend
+.venv\Scripts\python -m unittest
 ```
